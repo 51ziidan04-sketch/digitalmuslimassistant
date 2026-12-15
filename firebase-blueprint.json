@@ -1,0 +1,392 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's Digital Muslim Assistant preferences and display settings (non-PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's chosen display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "dailyGoalMinutes": {
+          "type": "number",
+          "description": "Daily screen time goal in minutes (30 to 480)."
+        },
+        "breakIntervalMinutes": {
+          "type": "number",
+          "description": "Break reminder interval in minutes (5 to 120)."
+        },
+        "darkMode": {
+          "type": "boolean",
+          "description": "Preferred UI theme mode."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "dailyGoalMinutes",
+        "breakIntervalMinutes",
+        "darkMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateAccount": {
+      "title": "UserPrivateAccount",
+      "description": "Isolated PII record containing the user's verified email and avatar URL.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile avatar URL.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the private record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the private record was updated."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "photoURL",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScreenEntry": {
+      "title": "ScreenEntry",
+      "description": "A user's self-logged daily screen time session.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique entry identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the entry owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Calendar date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "category": {
+          "type": "string",
+          "description": "Screen usage category.",
+          "enum": [
+            "Social Media",
+            "Video & Streaming",
+            "Messaging",
+            "Study & Productivity",
+            "Quran & Learning"
+          ]
+        },
+        "minutes": {
+          "type": "number",
+          "description": "Logged duration in minutes (1 to 720)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional short note about the session.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the log was created."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "date",
+        "category",
+        "minutes",
+        "note",
+        "createdAt"
+      ]
+    },
+    "DetoxChallengeDoc": {
+      "title": "DetoxChallengeDoc",
+      "description": "A user's daily digital detox habit and completion dates.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique challenge identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the challenge owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Habit title.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "description": "Habit description.",
+          "maxLength": 240
+        },
+        "islamicValue": {
+          "type": "string",
+          "description": "Associated Islamic ethical value.",
+          "maxLength": 80
+        },
+        "durationLabel": {
+          "type": "string",
+          "description": "Human-readable duration target.",
+          "maxLength": 40
+        },
+        "completedDates": {
+          "type": "array",
+          "description": "Bounded list of YYYY-MM-DD completion dates."
+        },
+        "isCustom": {
+          "type": "boolean",
+          "description": "Whether the habit was added by the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "description",
+        "islamicValue",
+        "durationLabel",
+        "completedDates",
+        "isCustom",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReflectionDoc": {
+      "title": "ReflectionDoc",
+      "description": "Daily Muhasabah reflection journal entry with optional AI guidance.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique reflection identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the reflection owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Calendar date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "mood": {
+          "type": "string",
+          "description": "User's self-reported heart and focus state.",
+          "enum": [
+            "Grateful",
+            "Focused",
+            "Struggling",
+            "Peaceful",
+            "Motivated"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "description": "Reflection text.",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "muhasabahInsight": {
+          "type": "string",
+          "description": "Optional AI-generated Muhasabah insight.",
+          "maxLength": 1000
+        },
+        "duaOrDhikrSuggestion": {
+          "type": "string",
+          "description": "Optional AI-suggested Dua or Dhikr.",
+          "maxLength": 500
+        },
+        "tomorrowIntention": {
+          "type": "string",
+          "description": "Optional AI-suggested tomorrow Niyyah.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when recorded."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "date",
+        "mood",
+        "note",
+        "createdAt"
+      ]
+    },
+    "ActivityDoc": {
+      "title": "ActivityDoc",
+      "description": "Recent activity feed item for the authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique activity identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the activity owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Activity summary label.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "description": "Feature category for the activity.",
+          "enum": [
+            "Screen Time",
+            "Detox",
+            "Reflection",
+            "AI Guidance",
+            "Studio"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when logged."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "category",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Stores each authenticated user's non-PII preferences and profile settings."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": {
+        "$ref": "#/entities/UserPrivateAccount"
+      },
+      "description": "Isolated PII document (/users/{userId}/private/info) accessible only by the owner."
+    },
+    "/users/{userId}/screenEntries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/ScreenEntry"
+      },
+      "description": "User-scoped self-logged screen time sessions."
+    },
+    "/users/{userId}/challenges/{challengeId}": {
+      "schema": {
+        "$ref": "#/entities/DetoxChallengeDoc"
+      },
+      "description": "User-scoped digital detox habits and daily completions."
+    },
+    "/users/{userId}/reflections/{reflectionId}": {
+      "schema": {
+        "$ref": "#/entities/ReflectionDoc"
+      },
+      "description": "User-scoped daily Muhasabah journal entries."
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": {
+        "$ref": "#/entities/ActivityDoc"
+      },
+      "description": "User-scoped recent activity log."
+    }
+  }
+}

@@ -1,0 +1,302 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function hasValidUserParent(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'dailyGoalMinutes',
+          'breakIntervalMinutes',
+          'darkMode',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'dailyGoalMinutes',
+          'breakIntervalMinutes',
+          'darkMode',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (data.dailyGoalMinutes is int || data.dailyGoalMinutes is float) &&
+        data.dailyGoalMinutes >= 30 && data.dailyGoalMinutes <= 480 &&
+        (data.breakIntervalMinutes is int || data.breakIntervalMinutes is float) &&
+        data.breakIntervalMinutes >= 5 && data.breakIntervalMinutes <= 120 &&
+        data.darkMode is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateAccount(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'photoURL', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'photoURL', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() <= 160 &&
+        data.photoURL is string && data.photoURL.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidScreenEntry(data, entryId, userId) {
+      return data.keys().hasAll(['id', 'ownerId', 'date', 'category', 'minutes', 'note', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'date', 'category', 'minutes', 'note', 'createdAt']) &&
+        data.id == entryId &&
+        isValidId(data.id) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidDateKey(data.date) &&
+        data.category in [
+          'Social Media',
+          'Video & Streaming',
+          'Messaging',
+          'Study & Productivity',
+          'Quran & Learning'
+        ] &&
+        (data.minutes is int || data.minutes is float) &&
+        data.minutes >= 1 && data.minutes <= 720 &&
+        data.note is string && data.note.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidDetoxChallenge(data, challengeId, userId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'title',
+          'description',
+          'islamicValue',
+          'durationLabel',
+          'completedDates',
+          'isCustom',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'title',
+          'description',
+          'islamicValue',
+          'durationLabel',
+          'completedDates',
+          'isCustom',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id == challengeId &&
+        isValidId(data.id) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.description is string && data.description.size() <= 240 &&
+        data.islamicValue is string && data.islamicValue.size() <= 80 &&
+        data.durationLabel is string && data.durationLabel.size() <= 40 &&
+        data.completedDates is list && data.completedDates.size() <= 366 &&
+        (data.completedDates.size() == 0 || (isValidDateKey(data.completedDates[0]))) &&
+        data.isCustom is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReflection(data, reflectionId, userId) {
+      return data.keys().hasAll(['id', 'ownerId', 'date', 'mood', 'note', 'createdAt']) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'date',
+          'mood',
+          'note',
+          'muhasabahInsight',
+          'duaOrDhikrSuggestion',
+          'tomorrowIntention',
+          'createdAt'
+        ]) &&
+        data.id == reflectionId &&
+        isValidId(data.id) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidDateKey(data.date) &&
+        data.mood in ['Grateful', 'Focused', 'Struggling', 'Peaceful', 'Motivated'] &&
+        data.note is string && data.note.size() >= 1 && data.note.size() <= 1000 &&
+        (!('muhasabahInsight' in data) || (data.muhasabahInsight is string && data.muhasabahInsight.size() <= 1000)) &&
+        (!('duaOrDhikrSuggestion' in data) || (data.duaOrDhikrSuggestion is string && data.duaOrDhikrSuggestion.size() <= 500)) &&
+        (!('tomorrowIntention' in data) || (data.tomorrowIntention is string && data.tomorrowIntention.size() <= 500)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidActivity(data, activityId, userId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'category', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'title', 'category', 'createdAt']) &&
+        data.id == activityId &&
+        isValidId(data.id) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.category in ['Screen Time', 'Detox', 'Reflection', 'AI Guidance', 'Studio'] &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId) && (resource == null || existing().uid == request.auth.uid);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'dailyGoalMinutes',
+          'breakIntervalMinutes',
+          'darkMode',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Isolated PII document (/users/{userId}/private/info)
+      match /private/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && docId == 'info' && (resource == null || existing().uid == request.auth.uid);
+        allow list: if false;
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          docId == 'info' &&
+          isValidPrivateAccount(incoming(), userId) &&
+          hasValidUserParent(userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          docId == 'info' &&
+          isValidPrivateAccount(incoming(), userId) &&
+          hasValidUserParent(userId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'photoURL', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // Screen Time Entries
+      match /screenEntries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(entryId) &&
+          isValidScreenEntry(incoming(), entryId, userId) &&
+          hasValidUserParent(userId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(entryId) && resource != null && existing().ownerId == request.auth.uid;
+      }
+
+      // Digital Detox Challenges
+      match /challenges/{challengeId} {
+        allow get: if isOwner(userId) && isValidId(challengeId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(challengeId) &&
+          isValidDetoxChallenge(incoming(), challengeId, userId) &&
+          hasValidUserParent(userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(challengeId) &&
+          isValidDetoxChallenge(incoming(), challengeId, userId) &&
+          hasValidUserParent(userId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['completedDates', 'updatedAt']);
+        allow delete: if isOwner(userId) &&
+          isValidId(challengeId) &&
+          resource != null &&
+          existing().ownerId == request.auth.uid &&
+          existing().isCustom == true;
+      }
+
+      // Daily Muhasabah Reflections
+      match /reflections/{reflectionId} {
+        allow get: if isOwner(userId) && isValidId(reflectionId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(reflectionId) &&
+          isValidReflection(incoming(), reflectionId, userId) &&
+          hasValidUserParent(userId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(reflectionId) && resource != null && existing().ownerId == request.auth.uid;
+      }
+
+      // Recent Activity Feed
+      match /activities/{activityId} {
+        allow get: if isOwner(userId) && isValidId(activityId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(activityId) &&
+          isValidActivity(incoming(), activityId, userId) &&
+          hasValidUserParent(userId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(activityId) && resource != null && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

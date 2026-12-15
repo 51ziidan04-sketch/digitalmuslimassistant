@@ -1,0 +1,6 @@
+{
+  "name": "Digital Muslim Assistant",
+  "description": "Smart, Safe & Sharia-Compliant Digital Lifestyle Platform — Technology with Purpose, Digital Life with Islamic Values.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
